@@ -1,21 +1,11 @@
 #!/usr/bin/env python3
 
 import argparse
-import json
-from pathlib import Path
 from utils.text_cleaner import check_match
+from utils.inverted_index import InvertedIndex
+from utils.stopwords import get_stopwords
+from utils.movies import get_movies
 
-def get_stopwords() -> list[str]:
-    stopwords_file = Path("./data/stopwords.txt")
-    with open(stopwords_file) as f:
-        stopwords = f.read().splitlines()
-    return stopwords
-
-def get_movies():
-    movies_file = Path("./data/movies.json")
-    with open(movies_file, "r") as f:
-        obj = json.load(f)
-    return obj
 
 def return_result(query: str) -> list[str]:
     stopwords = get_stopwords()
@@ -35,6 +25,8 @@ def main() -> None:
     search_parser = subparsers.add_parser("search", help="Search movies using BM25")
     search_parser.add_argument("query", type=str, help="Search query")
 
+    _ = subparsers.add_parser("build", help="Build!")
+
     args = parser.parse_args()
 
     match args.command:
@@ -43,8 +35,14 @@ def main() -> None:
             possible_matches = return_result(query=args.query)
             for i, movie in enumerate(possible_matches):
                 if i > 4:
-                     break
-                print(f"{i+1}. {movie}")
+                    break
+                print(f"{i + 1}. {movie}")
+        case "build":
+            # Build inverted index and save to disk
+            inverted_index = InvertedIndex()
+            inverted_index.build(movies=get_movies()["movies"])
+            inverted_index.save()
+            # Print message containing the first ID of the document for the token
         case _:
             parser.print_help()
 
