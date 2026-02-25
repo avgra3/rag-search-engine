@@ -6,19 +6,22 @@ from pathlib import Path
 
 class InvertedIndex:
     def __init__(self) -> None:
-        self.index = {}
-        self.docmap = {}
+        self.index: dict[str, list[int]] = {}
+        self.docmap: dict[int, str] = {}
 
     def __add_document(self, doc_id: int, text: str) -> None:
         tokenized = cleaner(input=text, stopwords=get_stopwords())
         for token in tokenized:
-            self.index[token] = doc_id
+            self.index.setdefault(token, []).append(doc_id)
 
-    def get_documents(self, term: str):
+    def get_documents(self, term: str) -> list[int]:
         # get the set of document IDs for a given token
         # return them as a sorted list
         lowered_term = term.lower()
-        return self.index[lowered_term]
+        try:
+            return self.index[lowered_term]
+        except KeyError:
+            return []
 
     def build(self, movies: list[dict[str, any]]):
         # Should iterate through all the movies,
@@ -41,11 +44,11 @@ class InvertedIndex:
         cache_dir = Path("cache")
         try:
             with open(cache_dir / "index.pkl", "rb") as f:
-                self.index = f.load(f)
+                self.index = pickle.load(f)
         except FileNotFoundError:
             raise FileNotFoundError
         try:
             with open(cache_dir / "docmap.pkl", "rb") as f:
-                self.docmap = f.load(f)
+                self.docmap = pickle.load(f)
         except FileNotFoundError:
             raise FileNotFoundError

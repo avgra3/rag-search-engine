@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 
 import argparse
-from utils.text_cleaner import check_match
+import sys
+from utils.text_cleaner import check_match, cleaner
 from utils.inverted_index import InvertedIndex
 from utils.stopwords import get_stopwords
 from utils.movies import get_movies
@@ -29,17 +30,36 @@ def main() -> None:
 
     args = parser.parse_args()
 
+    inverted_index = InvertedIndex()
+
     match args.command:
         case "search":
             print(f"Searching for: {args.query}")
-            possible_matches = return_result(query=args.query)
-            for i, movie in enumerate(possible_matches):
-                if i > 4:
+            try:
+                inverted_index.load()
+            except FileNotFoundError:
+                print("Index does not exist. Try building it")
+                sys.exit()
+            results = []
+            # Iterate over each token in query
+            ## Get tokens in query
+            tokens = cleaner(input=args.query, stopwords=get_stopwords())
+            ## Use inverted index to get any matching documents for each token
+            ## Return 5 results
+            for token in tokens:
+                if len(results) == 5:
                     break
-                print(f"{i + 1}. {movie}")
+                ## Gets document ids
+                found_documents = inverted_index.get_documents(term=token)
+                if found_documents is not None and len(found_documents) > 0:
+                    results.extend(found_documents)
+            # Print resulting document titles and IDs
+            for i, result in enumerate(results[:5]):
+                # Have ids -- need to get titles
+                print(f"{i+1}. {inverted_index.docmap[result]}")
+
         case "build":
             # Build inverted index and save to disk
-            inverted_index = InvertedIndex()
             inverted_index.build(movies=get_movies()["movies"])
             inverted_index.save()
             # Print message containing the first ID of the document for the token
