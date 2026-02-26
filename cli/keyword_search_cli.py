@@ -20,6 +20,12 @@ def return_result(query: str) -> list[str]:
     return results
 
 
+def bm25_idf_command(term: str, ii: InvertedIndex) -> float:
+    ii.load()
+    bm25_idf = ii.get_bm25_idf(term=term)
+    return bm25_idf
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Keyword Search CLI")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
@@ -38,6 +44,13 @@ def main() -> None:
     tfidf_parser = subparsers.add_parser("tfidf", help="Calculate td-idf")
     tfidf_parser.add_argument("doc_id", type=int, help="Document ID")
     tfidf_parser.add_argument("term", type=str, help="Term to calculate idf on")
+
+    bm25ifd_parser = subparsers.add_parser(
+        "bm25idf", help="Calculate the BM25 iDF for a given term"
+    )
+    bm25ifd_parser.add_argument(
+        "term", type=str, help="Term to get the BM25 IDF score for"
+    )
 
     args = parser.parse_args()
 
@@ -109,6 +122,9 @@ def main() -> None:
             print(
                 f"TF-IDF score of '{args.term}' in document '{args.doc_id}': {tfidf_score:.2f}"
             )
+        case "bm25idf":
+            bm25_idf = bm25_idf_command(term=args.term, ii=inverted_index)
+            print(f"BM25 IDF score of '{args.term}': {bm25_idf:.2f}")
         case _:
             parser.print_help()
 

@@ -5,6 +5,7 @@ from pathlib import Path
 from collections import Counter
 from typing import Any
 from collections import defaultdict
+import math
 
 
 class InvertedIndex:
@@ -34,6 +35,17 @@ class InvertedIndex:
             return self.term_frequencies[doc_id][term]
         except KeyError:
             return 0
+
+    def get_bm25_idf(self, term: str) -> float:
+        # N = total number of documents
+        # df is the document frequency
+        # log((N-df+0.5)/(df+0.5)+1)
+        tokenized = cleaner(input=term, stopwords=get_stopwords())
+        if len(tokenized) > 1:
+            raise Exception(f"{term}: tokenized term is greater than 1: {tokenized}")
+        N = len(self.docmap)
+        df = len(self.index[tokenized[0]])
+        return math.log((N - df + 0.5) / (df + 0.5) + 1)
 
     def get_documents(self, term: str) -> set[int]:
         # get the set of document IDs for a given token
