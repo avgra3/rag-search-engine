@@ -11,4 +11,12 @@ dependencies = [
 [dependency-groups]
 dev = [
     "ruff>=0.15.2",
+    "ty>=0.0.18",
 ]
+
+[tool.ty.rules]
+unused-ignore-comment = "warn"
+redundant-cast = "warn"
+possibly-missing-attribute = "error"
+possibly-missing-import = "error"
+unresolved-import = "ignore"

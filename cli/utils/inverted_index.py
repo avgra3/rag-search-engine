@@ -2,28 +2,49 @@ from .text_cleaner import cleaner
 from .stopwords import get_stopwords
 import pickle
 from pathlib import Path
+from collections import Counter
+from typing import Any
+from collections import defaultdict
 
 
 class InvertedIndex:
     def __init__(self) -> None:
-        self.index: dict[str, list[int]] = {}
+        self.index: dict[str, set[int]] = defaultdict(set)
         self.docmap: dict[int, str] = {}
+        self.term_frequencies: dict[int, Counter] = {}
 
     def __add_document(self, doc_id: int, text: str) -> None:
         tokenized = cleaner(input=text, stopwords=get_stopwords())
         for token in tokenized:
-            self.index.setdefault(token, []).append(doc_id)
+            self.index[token].add(doc_id)
 
-    def get_documents(self, term: str) -> list[int]:
+        if doc_id in self.term_frequencies:
+            self.term_frequencies[doc_id].update(tokenized)
+        else:
+            self.term_frequencies[doc_id] = Counter(tokenized)
+
+    def get_tf(self, doc_id: int, term: str) -> int:
+        # tokenize the term
+        tokenized_term = cleaner(input=term, stopwords=get_stopwords())
+        if len(tokenized_term) > 1:
+            raise Exception(
+                f"term ({term}) should only be 1 token, got ({len(tokenized_term)})"
+            )
+        try:
+            return self.term_frequencies[doc_id][term]
+        except KeyError:
+            return 0
+
+    def get_documents(self, term: str) -> set[int]:
         # get the set of document IDs for a given token
         # return them as a sorted list
         lowered_term = term.lower()
         try:
             return self.index[lowered_term]
         except KeyError:
-            return []
+            return set()
 
-    def build(self, movies: list[dict[str, any]]):
+    def build(self, movies: list[dict[str, Any]]):
         # Should iterate through all the movies,
         # and add them to both the index and the docmap
         for movie in movies:
@@ -39,6 +60,8 @@ class InvertedIndex:
             pickle.dump(self.index, f)
         with open(cache_dir / "docmap.pkl", "wb") as f:
             pickle.dump(self.docmap, f)
+        with open(cache_dir / "term_frequencies.pkl", "wb") as f:
+            pickle.dump(self.term_frequencies, f)
 
     def load(self):
         cache_dir = Path("cache")
@@ -50,5 +73,10 @@ class InvertedIndex:
         try:
             with open(cache_dir / "docmap.pkl", "rb") as f:
                 self.docmap = pickle.load(f)
+        except FileNotFoundError:
+            raise FileNotFoundError
+        try:
+            with open(cache_dir / "term_frequencies.pkl", "rb") as f:
+                self.term_frequencies = pickle.load(f)
         except FileNotFoundError:
             raise FileNotFoundError

@@ -9,6 +9,7 @@ def check_match(query: str, compare: str, stopwords: list[str]) -> bool:
         for compare_item in cleaned_compare:
             if query_item in compare_item:
                 return True
+    return False
 
 
 def cleaner(input: str, stopwords: list[str]) -> list[str]:
@@ -20,8 +21,14 @@ def cleaner(input: str, stopwords: list[str]) -> list[str]:
 
 
 def tokenizer(input: str) -> list[str]:
-    result = [item for item in input.split(" ") if item.strip() != ""]
+    result = [item for item in input.split() if item.strip() != ""]
     return result
+
+
+def remove_whitespace(input: str) -> str:
+    new_format = str.maketrans("", "", string.whitespace)
+    input = input.translate(new_format)
+    return input
 
 
 def remove_punctuation(input: str) -> str:

@@ -6,6 +6,7 @@ from utils.text_cleaner import check_match, cleaner
 from utils.inverted_index import InvertedIndex
 from utils.stopwords import get_stopwords
 from utils.movies import get_movies
+from utils.calculations import idf_calc, tfidf_calc
 
 
 def return_result(query: str) -> list[str]:
@@ -26,7 +27,17 @@ def main() -> None:
     search_parser = subparsers.add_parser("search", help="Search movies using BM25")
     search_parser.add_argument("query", type=str, help="Search query")
 
-    _ = subparsers.add_parser("build", help="Build!")
+    _ = subparsers.add_parser("build", help="Build the index")
+    tf_parser = subparsers.add_parser("tf", help="Counter for terms")
+    tf_parser.add_argument("doc_id", type=int, help="Document ID number")
+    tf_parser.add_argument("term", type=str, help="Term to search")
+
+    idf_parser = subparsers.add_parser("idf", help="Calculate idf")
+    idf_parser.add_argument("term", type=str, help="term to calculate idf on")
+
+    tfidf_parser = subparsers.add_parser("tfidf", help="Calculate td-idf")
+    tfidf_parser.add_argument("doc_id", type=int, help="Document ID")
+    tfidf_parser.add_argument("term", type=str, help="Term to calculate idf on")
 
     args = parser.parse_args()
 
@@ -34,6 +45,7 @@ def main() -> None:
 
     match args.command:
         case "search":
+            inverted_index.load()
             print(f"Searching for: {args.query}")
             try:
                 inverted_index.load()
@@ -56,13 +68,47 @@ def main() -> None:
             # Print resulting document titles and IDs
             for i, result in enumerate(results[:5]):
                 # Have ids -- need to get titles
-                print(f"{i+1}. {inverted_index.docmap[result]}")
-
+                print(f"{i + 1}. {inverted_index.docmap[result]}")
         case "build":
             # Build inverted index and save to disk
             inverted_index.build(movies=get_movies()["movies"])
             inverted_index.save()
             # Print message containing the first ID of the document for the token
+        case "tf":
+            inverted_index.load()
+            if args.doc_id is not None and args.term is not None:
+                count = inverted_index.get_tf(doc_id=args.doc_id, term=args.term)
+                print(f"{args.term} appears {count} times")
+        case "idf":
+            inverted_index.load()
+            # Get total_doc_count
+            total_doc_count = len(inverted_index.docmap.keys())
+            # get term_match_doc_count
+            tokenized_term = cleaner(input=args.term, stopwords=get_stopwords())
+            term_match_doc_count = len(inverted_index.index[tokenized_term[0]])
+            idf = idf_calc(
+                total_doc_count=total_doc_count,
+                term_match_doc_count=term_match_doc_count,
+            )
+            print(f"Inverse document frequency of '{args.term}': {idf:.2f}")
+        case "tfidf":
+            # Take doc_id and term as arg
+            # load the index and docmap from disk
+            # calc tf-idf score
+            # print tf-idf value
+            inverted_index.load()
+            total_doc_count = len(inverted_index.docmap.keys())
+            tokenized_term = cleaner(input=args.term, stopwords=get_stopwords())
+            term_match_doc_count = len(inverted_index.index[tokenized_term[0]])
+            idf = idf_calc(
+                total_doc_count=total_doc_count,
+                term_match_doc_count=term_match_doc_count,
+            )
+            tf = inverted_index.get_tf(doc_id=args.doc_id, term=args.term)
+            tfidf_score = tfidf_calc(tf=tf, idf=idf)
+            print(
+                f"TF-IDF score of '{args.term}' in document '{args.doc_id}': {tfidf_score:.2f}"
+            )
         case _:
             parser.print_help()
 
