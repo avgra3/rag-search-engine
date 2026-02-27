@@ -6,6 +6,7 @@ from collections import Counter
 from typing import Any
 from collections import defaultdict
 import math
+from .constants import BM25_K1
 
 
 class InvertedIndex:
