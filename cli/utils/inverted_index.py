@@ -33,9 +33,13 @@ class InvertedIndex:
                 f"term ({term}) should only be 1 token, got ({len(tokenized_term)})"
             )
         try:
-            return self.term_frequencies[doc_id][term]
+            return self.term_frequencies[doc_id][tokenized_term[0]]
         except KeyError:
             return 0
+
+    def get_bm25_tf(self, doc_id: int, term: str, k1=BM25_K1) -> float:
+        raw_tf = self.get_tf(doc_id=doc_id, term=term)
+        return (raw_tf * (k1 + 1)) / (raw_tf + k1)
 
     def get_bm25_idf(self, term: str) -> float:
         # N = total number of documents
